@@ -69,3 +69,5 @@ mysql/data/
 /session_data/
 /logs/
 /certbot/
+
+.claude

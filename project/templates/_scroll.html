@@ -1,0 +1,5 @@
+{#- Animaciones al bajar (GSAP + ScrollTrigger). Uso: {% include '_scroll.html' %} al final del <body>.
+    Si el CDN no carga, scroll.js no hace nada y la página se ve completa. -#}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/ScrollTrigger.min.js" defer></script>
+<script src="{{ url_for('static', filename='js/scroll.js') }}" defer></script>

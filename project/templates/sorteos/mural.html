@@ -6,6 +6,7 @@
     <title>Mural de ganadores · Palo Blanco</title>
     <link rel="icon" href="{{ url_for('static', filename='img/favicon.ico') }}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
     <style>
         :root { --gold: #f5c518; }
         * { box-sizing: border-box; }
@@ -14,10 +15,11 @@
             display: flex;
             flex-direction: column;
             overflow: hidden;
-            font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+            font-family: var(--font-display);
             color: #fff;
-            background: radial-gradient(ellipse at top, #2c8503 0%, #133d02 45%, #071202 100%);
+            background: var(--noche);   /* Noche de convivio, como el escenario de la ruleta */
         }
+        .cintas { flex: 0 0 auto; height: 2.4vh; min-height: 14px; }
         /* Tres columnas iguales: el título queda centrado en la pantalla y el contador a la derecha */
         header {
             display: grid;
@@ -30,20 +32,21 @@
         header .count { grid-column: 3; justify-self: end; }
         h1 {
             margin: 0;
-            font-size: clamp(1.2rem, 3.6vh, 3rem);
+            font-size: clamp(1.4rem, 4.4vh, 3.6rem);
             font-weight: 800;
+            line-height: 1;
+            letter-spacing: -.03em;
             text-align: center;
             color: var(--gold);
         }
-        h1 small { display: block; font-size: .5em; font-weight: 600; color: #fff; opacity: .85; }
+        h1 small { display: block; margin-top: .3em; font-size: .42em; font-weight: 600; letter-spacing: 0; color: #d6e8cb; }
         .count {
-            min-width: 8vw;
             text-align: right;
             font-size: clamp(1rem, 3vh, 2.4rem);
             font-weight: 800;
             font-variant-numeric: tabular-nums;
         }
-        .count span { display: block; font-size: .45em; font-weight: 600; opacity: .8; }
+        .count span { display: block; font-size: .45em; font-weight: 600; color: #d6e8cb; }
         main { flex: 1; min-height: 0; padding: 0 2vw 2vh; }
         #mural {
             height: 100%;
@@ -51,7 +54,7 @@
             padding: 0;
             list-style: none;
             column-gap: 2vw;
-            column-rule: 1px solid rgba(245, 197, 24, .2);
+            column-rule: 1px solid rgba(245, 197, 24, .18);
             column-fill: auto;
             counter-reset: ganador;
         }
@@ -60,6 +63,7 @@
             gap: .5em;
             padding: .18em .3em;
             border-radius: .3em;
+            font-weight: 600;
             line-height: 1.2;
             break-inside: avoid;
         }
@@ -82,32 +86,31 @@
             gap: 1.4vw;
             margin: 0 2vw 1.2vh;
             padding: 1vh 2vw;
-            border: 2px solid rgba(245, 197, 24, .5);
             border-radius: 1.4vh;
-            background: rgba(0, 0, 0, .25);
+            background: rgb(255 255 255 / .07);
+            box-shadow: inset 0 0 0 2px rgb(245 197 24 / .45);
         }
         .ultimo__label {
-            font-size: clamp(.8rem, 2vh, 1.6rem);
+            font-size: clamp(.9rem, 2.2vh, 1.7rem);
             font-weight: 700;
-            letter-spacing: .12em;
-            text-transform: uppercase;
-            opacity: .8;
+            color: #d6e8cb;
             white-space: nowrap;
         }
         .ultimo__nombre {
             font-size: clamp(1.4rem, 5.5vh, 4.5rem);
             font-weight: 800;
-            line-height: 1.1;
+            line-height: 1.05;
+            letter-spacing: -.02em;
             color: var(--gold);
             text-align: center;
         }
-        .ultimo.is-new { animation: nuevo 1.2s cubic-bezier(.2, 1.4, .4, 1); border-color: var(--gold); background: rgba(245, 197, 24, .18); }
-        .ultimo.is-new .ultimo__label { opacity: 1; color: var(--gold); }
+        .ultimo.is-new { animation: nuevo 1.2s cubic-bezier(.16, 1, .3, 1); background: rgb(245 197 24 / .16); box-shadow: inset 0 0 0 2px var(--gold); }
+        .ultimo.is-new .ultimo__label { color: var(--gold); }
         @keyframes nuevo {
             from { transform: scale(.85); opacity: 0; }
             to { transform: none; opacity: 1; }
         }
-        .vacio { display: grid; place-items: center; height: 100%; font-size: 4vh; opacity: .7; }
+        .vacio { display: grid; place-items: center; height: 100%; font-size: 4vh; color: #d6e8cb; }
         .fs {
             position: fixed;
             right: 12px;
@@ -119,14 +122,16 @@
             color: #fff;
             background: rgba(255, 255, 255, .15);
             cursor: pointer;
-            opacity: .4;
+            opacity: .45;
+            transition: opacity .15s ease-out;
         }
-        .fs:hover { opacity: 1; }
+        .fs:hover, .fs:focus-visible { opacity: 1; }
     </style>
 </head>
-<body data-api-url="{{ url_for('sorteos.api_ganadores', sorteo=sorteo.id) if sorteo else url_for('sorteos.api_ganadores') }}">
+<body class="mural" data-api-url="{{ url_for('sorteos.api_ganadores', sorteo=sorteo.id) if sorteo else url_for('sorteos.api_ganadores') }}">
+    <div class="cintas" aria-hidden="true"></div>
     <header>
-        <h1><i class="fa-solid fa-trophy"></i> Ganadores <small>{{ sorteo.nombre if sorteo else 'Todos los sorteos' }}</small></h1>
+        <h1>Ganadores <small>{{ sorteo.nombre if sorteo else 'Todos los sorteos' }}</small></h1>
         <div class="count"><b id="total">0</b><span>ganadores</span></div>
     </header>
     <section class="ultimo" id="ultimo" hidden aria-live="polite">
@@ -136,7 +141,7 @@
     <main>
         <ol id="mural"></ol>
     </main>
-    <button class="fs" id="fs" title="Pantalla completa"><i class="fa-solid fa-expand"></i></button>
+    <button class="fs" id="fs" title="Pantalla completa" aria-label="Pantalla completa"><i class="fa-solid fa-expand"></i></button>
 
     <script>
     (function () {

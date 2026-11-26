@@ -7,9 +7,11 @@
     top: 0;
     z-index: 50;
     color: #fff;
-    background: linear-gradient(120deg, #0b1a04 0%, #1f5f02 60%, #2c8503 100%);
-    box-shadow: 0 2px 12px rgba(0, 0, 0, .2);
+    background: var(--noche);
+    box-shadow: 0 6px 18px -8px rgb(13 42 5 / .5);
 }
+
+.topbar__cintas { height: 9px; background-color: var(--noche); }
 
 .topbar__inner {
     display: grid;
@@ -29,6 +31,8 @@
     gap: 10px;
     color: inherit;
     text-decoration: none;
+    font-family: var(--font-display);
+    font-size: 1.15rem;
     font-weight: 800;
     line-height: 1.1;
 }
@@ -44,9 +48,10 @@
 
 .brand small {
     display: block;
+    font-family: var(--font);
     font-size: .75rem;
     font-weight: 500;
-    opacity: .8;
+    color: #d6e8cb;
 }
 
 .nav {
@@ -67,15 +72,16 @@
     gap: 8px;
     padding: 10px 12px 12px;
     border-bottom: 3px solid transparent;
-    color: rgba(255, 255, 255, .8);
+    color: #d6e8cb;
     font-weight: 600;
     font-size: .95rem;
     text-decoration: none;
     white-space: nowrap;
+    transition: color .15s ease-out, border-color .15s ease-out;
 }
 
 .nav__link:hover { color: #fff; }
-.nav__link.is-active { color: #fff; border-bottom-color: #9be06b; }
+.nav__link.is-active { color: #fff; border-bottom-color: var(--maiz); }
 
 .user {
     grid-area: user;
@@ -94,17 +100,19 @@
 
 .user__name small {
     display: block;
-    font-size: .72rem;
+    font-size: .78rem;
     font-weight: 500;
-    opacity: .75;
+    color: #d6e8cb;
 }
 
+/* Botón sobre la noche: fondo propio, sin depender del degradado (antes 4.1:1) */
 .btn--on-dark {
-    background: rgba(255, 255, 255, .12);
+    background: rgb(255 255 255 / .1);
     color: #fff;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / .22);
 }
 
-.btn--on-dark:hover { background: rgba(255, 255, 255, .22); }
+.btn--on-dark:hover { background: rgb(255 255 255 / .2); }
 
 @media (min-width: 900px) {
     .topbar__inner {
@@ -131,9 +139,10 @@
 
 .page-head h1 {
     margin: 0;
-    font-size: clamp(1.5rem, 4vw, 2rem);
+    font-size: clamp(1.8rem, 4.5vw, 2.6rem);
     font-weight: 800;
-    line-height: 1.2;
+    line-height: 1.05;
+    letter-spacing: -.025em;
 }
 
 .page-head p {
@@ -355,12 +364,9 @@
 
 .file-picker {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 12px;
-    flex-wrap: wrap;
-    padding: 14px;
-    border: 2px dashed var(--border);
-    border-radius: 12px;
 }
 
 .file-picker__name {
@@ -389,7 +395,10 @@ code, .code {
 .stats {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-border);
+    overflow: hidden;
 }
 
 @media (min-width: 800px) {
@@ -397,30 +406,30 @@ code, .code {
 }
 
 .stat {
-    padding: 16px;
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    background: var(--surface);
-    box-shadow: var(--shadow);
+    padding: 16px 20px;
+    box-shadow: -1px 0 0 var(--border), 0 -1px 0 var(--border);   /* Divisores entre celdas */
 }
 
 .stat__label {
-    display: flex;
-    align-items: center;
-    gap: 8px;
     font-size: .85rem;
+    font-weight: 600;
     color: var(--ink-muted);
 }
 
+.stat__label i { display: none; }
+
 .stat__value {
-    margin-top: 4px;
-    font-size: 1.8rem;
-    font-weight: 800;
+    margin-top: 2px;
+    font-family: var(--font-display);
+    font-size: 1.9rem;
+    font-weight: 700;
+    line-height: 1.1;
     font-variant-numeric: tabular-nums;
 }
 
-.stat--highlight { border-color: var(--brand); }
-.stat--highlight .stat__value { color: var(--brand-strong); }
+/* La cifra que importa para sortear destaca sola */
+.stat--highlight { background: var(--brand-soft); }
+.stat--highlight .stat__value { color: var(--brand-strong); font-weight: 800; }
 
 /* ---------- Etiquetas ---------- */
 
@@ -438,7 +447,7 @@ code, .code {
 }
 
 .tag--muted { background: var(--bg); color: var(--ink-muted); }
-.tag--gold { background: var(--warning-soft); color: var(--warning); }
+.tag--gold { background: #fdf0c8; color: #6b4a00; }
 .tag--dark { background: var(--ink); color: var(--surface); }
 
 /* ---------- Tablas (en celular se muestran como tarjetas) ---------- */
@@ -570,7 +579,7 @@ td.table__actions {
     display: grid;
     place-items: center;
     padding: 24px 16px;
-    background: linear-gradient(160deg, #0b1a04 0%, #1f5f02 55%, #2c8503 100%);
+    background: var(--noche);
 }
 
 .login {

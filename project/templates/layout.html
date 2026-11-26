@@ -45,6 +45,7 @@
                 </form>
             </div>
         </div>
+        <div class="cintas topbar__cintas" aria-hidden="true"></div>
     </header>
 
     <main class="container">
@@ -57,10 +58,10 @@
         {% block content %}{% endblock %}
     </main>
 
-    <footer class="app-footer">Palo Blanco Fresh Foods</footer>
     {% endblock %}
 
     <script src="{{ url_for('static', filename='js/app.js') }}"></script>
     {% block scripts %}{% endblock %}
+    {% block scroll %}{% include '_scroll.html' %}{% endblock %}
 </body>
 </html>

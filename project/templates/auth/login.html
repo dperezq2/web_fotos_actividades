@@ -7,38 +7,24 @@
 {% endblock %}
 {% block tema %}{% endblock %}
 {% block body_class %}auth-page{% endblock %}
+{% block scroll %}{% endblock %}{# El login no tiene contenido para animar al bajar #}
 
 {% block body %}
+{{ logos('marcas auth__marcas') }}
 <main class="auth">
-    {# Fondo único para toda la pantalla: trofeo tenue y confeti que flota #}
-    <div class="auth__decor" aria-hidden="true">
-        <i class="fa-solid fa-trophy auth__decor-icon"></i>
-        {% for i in range(20) %}<span class="auth__confetti" style="--i: {{ i }}"></span>{% endfor %}
-    </div>
-
     {# ---------- Panel de marca ---------- #}
     <section class="auth__brand" aria-labelledby="auth-title">
         <div class="auth__brand-inner">
-            {{ logos('auth__logos') }}
-
-            <p class="auth__eyebrow">Palo Blanco Fresh Foods</p>
             <h1 class="auth__title" id="auth-title">Sorteos de <span>nuestros eventos</span></h1>
-            <p class="auth__lead">Sorteos transparentes para nuestra gente: cada persona gana una sola vez y todo queda registrado.</p>
-
-            <ul class="auth__features">
-                <li><span><i class="fa-solid fa-dice"></i></span> Ruleta en vivo, lista para proyectar</li>
-                <li><span><i class="fa-solid fa-tv"></i></span> Mural de ganadores en tiempo real</li>
-                <li><span><i class="fa-solid fa-shield-halved"></i></span> Acceso solo para personal autorizado</li>
-            </ul>
+            <p class="auth__lead">Cada persona gana una sola vez por lista y todo queda registrado.</p>
         </div>
     </section>
 
     {# ---------- Formulario ---------- #}
     <section class="auth__panel">
         <div class="auth__card">
-            <div class="auth__badge" aria-hidden="true"><i class="fa-solid fa-user-lock"></i></div>
-            <h2 class="auth__card-title">Bienvenido</h2>
-            <p class="auth__card-subtitle">Ingresa con tu CUE y la contraseña que te asignaron.</p>
+            <h2 class="auth__card-title">Ingresar</h2>
+            <p class="auth__card-subtitle">Usa tu <b>CUE</b> y la contraseña que te asignaron.</p>
 
             {% with messages = get_flashed_messages(with_categories=true) %}
             {% for category, message in messages %}
@@ -84,5 +70,6 @@
 
         <p class="auth__footer">© {{ anio }} Palo Blanco Fresh Foods</p>
     </section>
+    <div class="cintas auth__cintas" aria-hidden="true"></div>
 </main>
 {% endblock %}

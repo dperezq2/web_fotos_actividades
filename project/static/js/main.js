@@ -18,6 +18,8 @@
     const submitBtn = document.getElementById('submitBtn');
     const submitLabel = document.getElementById('submitLabel');
     const clearBtn = document.getElementById('clearBtn');
+    const uploadActions = document.getElementById('uploadActions');
+    const uploadSection = document.getElementById('uploadSection');
     const gallery = document.getElementById('gallery');
     const photoCount = document.getElementById('photoCount');
     const emptyState = document.getElementById('emptyState');
@@ -154,6 +156,9 @@
 
         queueEl.hidden = queue.length === 0;
         clearBtn.hidden = queue.length === 0 || uploading;
+        // El botón de subir solo aparece cuando hay fotos elegidas (no un botón gris que parece roto)
+        uploadActions.hidden = queue.length === 0;
+        uploadSection.classList.toggle('has-queue', queue.length > 0);
         submitBtn.disabled = uploading || pending === 0;
 
         if (uploading) {
@@ -304,6 +309,8 @@
         const total = tiles().length;
         photoCount.textContent = total;
         emptyState.hidden = total > 0;
+        // La galería cambió de alto: las animaciones al bajar (scroll.js) recalculan posiciones
+        if (window.ScrollTrigger) window.ScrollTrigger.refresh();
     }
 
     // Inserta al inicio las fotos que aún no están en la galería

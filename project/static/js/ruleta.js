@@ -25,6 +25,14 @@
     const cantidadOtra = document.getElementById('cantidadOtra');
     const unoPorUno = document.getElementById('unoPorUno');
     const fullscreenBtn = document.getElementById('fullscreenBtn');
+    const proyectarBtn = document.getElementById('proyectarBtn');
+    const salirProyectorBtn = document.getElementById('salirProyectorBtn');
+    const stageFinca = document.getElementById('stageFinca');
+    const reel = document.getElementById('stageReel');
+    const reelTrack = document.getElementById('reelTrack');
+    const movimientoReducido = window.matchMedia('(prefers-reduced-motion: reduce)');
+    // Colores de las cintas de cosecha (img/cintas.svg) y el dorado de la marca
+    const COLORES_FIESTA = ['#f5c518', '#d7263d', '#f08a24', '#7fd44c', '#1e88e5', '#8e4ec6', '#ffffff'];
 
     const lanzarConfeti = window.confetti
         ? window.confetti.create(document.getElementById('confettiCanvas'), { resize: true, useWorker: true })
@@ -57,29 +65,55 @@
     function mostrarMensaje(texto, meta = '') {
         stage.classList.remove('is-spinning', 'is-winner');
         stagePos.hidden = true;
+        stageFinca.hidden = true;
         stageName.textContent = texto;
         stageMeta.textContent = meta;
     }
 
+    // Lista de ganadores: CUE, finca/departamento y distrito
     function metaDe(w) {
-        return [`CUE ${w.cue}`, w.empresa, w.distrito].filter(Boolean).join(' · ');
+        return [`CUE ${w.cue}`, w.departamento, w.distrito].filter(Boolean).join(' · ');
     }
 
-    // Los nombres pasan rápido y se van frenando hasta detenerse
-    async function girar(nombres, duracion) {
+    // Carrete: una columna de nombres que sube rápido y frena hasta detenerse en el final
+    // (el ganador, ya decidido por el servidor). Con "reducir movimiento" solo hay una pausa.
+    async function girar(nombres, duracion, final) {
         stage.classList.remove('is-winner');
         stage.classList.add('is-spinning');
         stagePos.hidden = true;
+        stageFinca.hidden = true;
         stageMeta.textContent = '';
-        const inicio = performance.now();
-        let anterior = '';
-        while (performance.now() - inicio < duracion) {
-            const avance = (performance.now() - inicio) / duracion;
-            let nombre = nombres[Math.floor(Math.random() * nombres.length)];
-            if (nombres.length > 1 && nombre === anterior) nombre = nombres[(nombres.indexOf(nombre) + 1) % nombres.length];
-            stageName.textContent = anterior = nombre;
-            await sleep(45 + 300 * avance ** 3);
+
+        if (movimientoReducido.matches || !reel.animate) {
+            stageName.textContent = '…';
+            await sleep(700);
+            return;
         }
+
+        const cantidad = Math.max(16, Math.round(duracion / 120));
+        const lista = [];
+        for (let i = 0; i < cantidad - 1; i++) {
+            let nombre = nombres[Math.floor(Math.random() * nombres.length)];
+            if (nombres.length > 1 && nombre === lista[lista.length - 1]) nombre = nombres[(nombres.indexOf(nombre) + 1) % nombres.length];
+            lista.push(nombre);
+        }
+        lista.push(final);
+        reelTrack.replaceChildren(...lista.map((texto) => {
+            const item = document.createElement('div');
+            item.className = 'stage__reel-item';
+            item.textContent = texto;
+            return item;
+        }));
+
+        stageName.classList.add('is-hidden');
+        reel.hidden = false;
+        const alto = reelTrack.firstElementChild.getBoundingClientRect().height;
+        const giro = reelTrack.animate(
+            [{ transform: 'translateY(0)' }, { transform: `translateY(${-(lista.length - 1) * alto}px)` }],
+            { duration: duracion, easing: 'cubic-bezier(.1, .7, .1, 1)', fill: 'forwards' });
+        await giro.finished.catch(() => {});
+        reel.hidden = true;
+        stageName.classList.remove('is-hidden');
     }
 
     function revelar(w) {
@@ -91,10 +125,14 @@
         stagePos.hidden = false;
         stagePos.textContent = `Ganador #${w.posicion}`;
         stageName.textContent = w.nombre;
-        stageMeta.textContent = metaDe(w);
-        lanzarConfeti({ particleCount: 160, spread: 90, origin: { y: 0.65 }, colors: ['#f5c518', '#ffffff', '#7fd44c', '#2c8503'] });
-        setTimeout(() => lanzarConfeti({ particleCount: 80, angle: 60, spread: 60, origin: { x: 0, y: 0.8 } }), 250);
-        setTimeout(() => lanzarConfeti({ particleCount: 80, angle: 120, spread: 60, origin: { x: 1, y: 0.8 } }), 400);
+        // La finca o departamento es la identidad del ganador en el escenario
+        stageFinca.textContent = w.departamento || '';
+        stageFinca.hidden = !w.departamento;
+        stageMeta.textContent = [w.distrito, w.cue && `CUE ${w.cue}`].filter(Boolean).join(' · ');
+        if (movimientoReducido.matches) return;
+        lanzarConfeti({ particleCount: 170, spread: 95, origin: { y: 0.62 }, colors: COLORES_FIESTA, scalar: 1.1 });
+        setTimeout(() => lanzarConfeti({ particleCount: 80, angle: 60, spread: 60, origin: { x: 0, y: 0.8 }, colors: COLORES_FIESTA }), 250);
+        setTimeout(() => lanzarConfeti({ particleCount: 80, angle: 120, spread: 60, origin: { x: 1, y: 0.8 }, colors: COLORES_FIESTA }), 400);
     }
 
     // Avisa al servidor qué ganadores ya se mostraron, para que el mural los agregue
@@ -164,6 +202,7 @@
         sorteando = true;
         drawBtn.disabled = true;
         controls.classList.add('is-busy');
+        app.classList.add('is-sorteando');
 
         let data;
         try {
@@ -190,15 +229,16 @@
 
         if (unoPorUno.checked || ganadores.length === 1) {
             for (let i = 0; i < ganadores.length; i++) {
-                await girar(nombres, i === 0 ? 3800 : 2400);
+                await girar(nombres, i === 0 ? 4200 : 2800, ganadores[i].nombre);
                 revelar(ganadores[i]);
                 marcarRevelados([ganadores[i].id]);
                 agregarGanador(ganadores[i]);
                 if (i < ganadores.length - 1) await sleep(2600);
             }
         } else {
-            await girar(nombres, 3800);
-            revelar({ posicion: 0, nombre: `¡${ganadores.length} ganadores!`, cue: '' });
+            const titulo = `¡${ganadores.length} ganadores!`;
+            await girar(nombres, 4200, titulo);
+            revelar({ posicion: 0, nombre: titulo, cue: '' });
             stagePos.textContent = `Ganadores #${ganadores[0].posicion}–${ganadores[ganadores.length - 1].posicion}`;
             stageMeta.textContent = 'Revisa la lista de ganadores';
             marcarRevelados(ganadores.map((w) => w.id));
@@ -215,6 +255,8 @@
     function terminar(restantes) {
         sorteando = false;
         controls.classList.remove('is-busy');
+        app.classList.remove('is-sorteando');
+        mostrarControles();
         drawBtn.disabled = restantes === 0;
         if (restantes === 0) stageMeta.textContent += ' · Ya no quedan participantes';
     }
@@ -230,16 +272,45 @@
         }
     });
 
-    // ---------- Pantalla completa (para proyectar) ----------
+    // ---------- Proyección ----------
+    // Toda la pantalla para el escenario (sin menú, "Eliminar" ni ×). Pide pantalla completa al
+    // navegador, pero aunque la niegue o se salga con Esc, la vista de proyección se mantiene.
+    // La barra de controles se oculta sola tras 3 s sin mover el mouse.
+    let temporizadorControles = null;
 
-    fullscreenBtn.addEventListener('click', () => {
-        if (document.fullscreenElement) document.exitFullscreen();
-        else app.requestFullscreen().catch(() => {});
-    });
+    function mostrarControles() {
+        app.classList.remove('is-quieto');
+        clearTimeout(temporizadorControles);
+        if (!app.classList.contains('is-proyector')) return;
+        temporizadorControles = setTimeout(() => {
+            if (!app.contains(document.activeElement) || document.activeElement === document.body
+                || document.activeElement === drawBtn) app.classList.add('is-quieto');
+        }, 3000);
+    }
 
-    document.addEventListener('fullscreenchange', () => {
-        const activo = document.fullscreenElement === app;
-        fullscreenBtn.querySelector('i').className = `fa-solid ${activo ? 'fa-compress' : 'fa-expand'}`;
-        fullscreenBtn.setAttribute('aria-label', activo ? 'Salir de pantalla completa' : 'Pantalla completa');
+    function proyectar(activar) {
+        app.classList.toggle('is-proyector', activar);
+        document.documentElement.classList.toggle('proyectando', activar);
+        fullscreenBtn.querySelector('i').className = `fa-solid ${activar ? 'fa-compress' : 'fa-expand'}`;
+        fullscreenBtn.setAttribute('aria-label', activar ? 'Salir de la proyección' : 'Proyectar en pantalla completa');
+        fullscreenBtn.title = activar ? 'Salir de la proyección' : 'Proyectar';
+        if (activar) {
+            if (!document.fullscreenElement && app.requestFullscreen) app.requestFullscreen().catch(() => {});
+            mostrarControles();
+        } else {
+            app.classList.remove('is-quieto');
+            if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+        }
+    }
+
+    fullscreenBtn.addEventListener('click', () => proyectar(!app.classList.contains('is-proyector')));
+    if (proyectarBtn) proyectarBtn.addEventListener('click', () => proyectar(true));
+    if (salirProyectorBtn) salirProyectorBtn.addEventListener('click', () => proyectar(false));
+
+    ['mousemove', 'pointerdown', 'keydown', 'focusin'].forEach((tipo) => app.addEventListener(tipo, mostrarControles));
+
+    document.addEventListener('keydown', (e) => {
+        // Esc sale de la proyección (si había pantalla completa, el navegador ya la cerró)
+        if (e.key === 'Escape' && app.classList.contains('is-proyector') && !document.fullscreenElement) proyectar(false);
     });
 })();

@@ -14,16 +14,18 @@
 <body class="tema-claro" data-upload-url="{{ request.path }}"
       data-api-url="{{ url_for('fotos.photos_api', activity=activity) }}"
       data-max-photo-mb="{{ max_photo_mb }}">
+    {{ logos('marcas') }}
     <header class="hero">
-        {{ logos('hero__logos') }}
-        <p class="hero__eyebrow">Galería del evento</p>
         <h1 class="hero__title">{{ activity_title }}</h1>
-        <p class="hero__subtitle">Comparte tus mejores momentos. Tus fotos aparecerán en la galería para todos.</p>
+        <p class="hero__subtitle">Sube las fotos que tomaste hoy y mira las de todos en la galería.</p>
     </header>
+    <div class="cintas" aria-hidden="true"></div>
 
     <main class="page">
-        <section class="card upload" aria-labelledby="upload-title">
-            <h2 id="upload-title" class="card__title"><i class="fa-solid fa-cloud-arrow-up"></i> Subir fotos</h2>
+        {# En celular, los botones de elegir fotos quedan fijos abajo (.upload-dock); esta sección
+           solo se ve cuando hay fotos en cola o un aviso. En escritorio es la zona para arrastrar. #}
+        <section class="upload {{ 'has-message' if message }}" id="uploadSection" aria-labelledby="upload-title">
+            <h2 id="upload-title" class="upload__title">Subir fotos</h2>
 
             {% if message %}
             <div class="alert alert--{{ 'success' if message.type == 'success' else 'error' }}" role="status">
@@ -33,40 +35,39 @@
 
             <form method="post" enctype="multipart/form-data" id="uploadForm" action="{{ request.path }}" novalidate>
                 <div class="dropzone" id="dropzone">
-                    <div class="picker">
-                        <label class="btn btn--primary btn--lg" for="inputCamera">
-                            <i class="fa-solid fa-camera"></i> Tomar foto
-                        </label>
-                        <label class="btn btn--outline btn--lg" for="inputGallery">
-                            <i class="fa-solid fa-images"></i> Elegir de galería
-                        </label>
+                    <p class="dropzone__hint only-desktop">Arrastra tus fotos aquí o elígelas · hasta {{ max_photo_mb }} MB cada una</p>
+
+                    <ul class="queue" id="queue" aria-live="polite" hidden></ul>
+
+                    <div class="upload-dock">
+                        <div class="upload__actions" id="uploadActions" hidden>
+                            <button type="submit" class="btn btn--success btn--lg btn--block" id="submitBtn">
+                                <i class="fa-solid fa-upload"></i> <span id="submitLabel">Subir fotos</span>
+                            </button>
+                            <button type="button" class="btn btn--ghost" id="clearBtn" hidden>Quitar todas</button>
+                        </div>
+                        <div class="picker">
+                            <label class="btn btn--primary btn--lg" for="inputCamera">
+                                <i class="fa-solid fa-camera"></i> Tomar foto
+                            </label>
+                            <label class="btn btn--outline btn--lg" for="inputGallery">
+                                <i class="fa-solid fa-images"></i> Elegir de galería
+                            </label>
+                        </div>
                     </div>
                     <input type="file" name="photos" id="inputCamera" accept="image/*" capture="environment" class="visually-hidden">
                     <input type="file" name="photos" id="inputGallery" accept="image/jpeg,image/png,image/webp,image/*" multiple class="visually-hidden">
-                    <p class="dropzone__hint">
-                        <span class="only-desktop">o arrastra tus fotos aquí · </span>JPG, PNG o WEBP, hasta {{ max_photo_mb }} MB cada una
-                    </p>
-                </div>
-
-                <ul class="queue" id="queue" aria-live="polite" hidden></ul>
-
-                <div class="upload__actions" id="uploadActions">
-                    <button type="submit" class="btn btn--success btn--lg btn--block" id="submitBtn">
-                        <i class="fa-solid fa-upload"></i> <span id="submitLabel">Subir fotos</span>
-                    </button>
-                    <button type="button" class="btn btn--ghost" id="clearBtn" hidden>Quitar todas</button>
                 </div>
             </form>
         </section>
 
-        <section class="card gallery-card" aria-labelledby="gallery-title">
+        <section class="gallery-card" aria-labelledby="gallery-title">
             <div class="gallery-card__head">
-                <h2 id="gallery-title" class="card__title">
-                    <i class="fa-solid fa-photo-film"></i> Galería
-                    <span class="badge" id="photoCount">{{ photos|length }}</span>
+                <h2 id="gallery-title" class="gallery-card__title">
+                    Galería <span class="badge" id="photoCount">{{ photos|length }}</span>
                 </h2>
-                <span class="live" id="liveIndicator" title="La galería se actualiza automáticamente">
-                    <span class="live__dot"></span> En vivo
+                <span class="live" id="liveIndicator" title="La galería se actualiza sola cada pocos segundos">
+                    <span class="live__dot"></span> Se actualiza sola
                 </span>
             </div>
 
@@ -101,5 +102,6 @@
     <div class="toasts" id="toasts" aria-live="polite"></div>
 
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% include '_scroll.html' %}
 </body>
 </html>

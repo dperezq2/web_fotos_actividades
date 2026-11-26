@@ -5,6 +5,14 @@
 {% macro grupo_filtro(campo, titulo, icono, vacio) %}
 <fieldset class="filter-group" data-campo="{{ campo }}">
     <legend><i class="fa-solid {{ icono }}"></i> {{ titulo }} <span class="filter-group__scope" data-scope></span></legend>
+    {% if campo == 'departamento' %}
+    {# Hay más de 50 departamentos y fincas: se buscan y se muestran por partes #}
+    <div class="filter-search">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <input type="search" class="input filter-search__input" id="buscarDepartamento" autocomplete="off"
+               placeholder="Buscar departamento o finca" aria-label="Buscar departamento o finca">
+    </div>
+    {% endif %}
     <div class="chips" data-chips>
         {% for o in opciones[campo] %}
         <label class="chip">
@@ -14,6 +22,10 @@
         {% endfor %}
     </div>
     <p class="hint" data-vacio {% if opciones[campo] %}hidden{% endif %}>{{ vacio }}</p>
+    {% if campo == 'departamento' %}
+    <button type="button" class="btn btn--ghost btn--sm filter-more" id="verTodosDep" hidden></button>
+    <p class="hint" id="sinCoincidencias" hidden>Ningún departamento coincide con la búsqueda.</p>
+    {% endif %}
 </fieldset>
 {% endmacro %}
 
@@ -144,6 +156,7 @@
             // Solo se redibujan los grupos que dependen del que cambió
             const desde = cambiado ? CAMPOS.indexOf(cambiado) + 1 : 0;
             CAMPOS.slice(desde).forEach((c) => pintarGrupo(c, data.opciones[c], data.seleccion[c]));
+            filtrarDepartamentos();
             pintarAlcance(data.seleccion);
             conteo.textContent = data.total.toLocaleString('es-GT');
             crearBtn.disabled = data.total === 0;
@@ -159,10 +172,48 @@
         if (e.target.type === 'checkbox' || e.target.name === 'lista') actualizar(e.target.name);
     });
 
+    // ---------- Departamentos: buscador y "Mostrar todos" ----------
+    const LIMITE_DEPARTAMENTOS = 14;
+    const buscarDep = document.getElementById('buscarDepartamento');
+    const verTodosDep = document.getElementById('verTodosDep');
+    const sinCoincidencias = document.getElementById('sinCoincidencias');
+    const sinTildes = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+    let expandido = false;
+
+    // Muestra los que coinciden con la búsqueda; sin búsqueda, solo los primeros (y siempre los marcados)
+    function filtrarDepartamentos() {
+        const chips = [...grupos.departamento.querySelectorAll('[data-chips] .chip')];
+        const consulta = sinTildes(buscarDep.value);
+        let visibles = 0;
+        let recortados = 0;
+        chips.forEach((chip) => {
+            const coincide = !consulta || sinTildes(chip.textContent).includes(consulta);
+            let mostrar = coincide;
+            if (coincide && !consulta && !expandido && visibles >= LIMITE_DEPARTAMENTOS && !chip.querySelector('input').checked) {
+                mostrar = false;
+                recortados++;
+            }
+            chip.hidden = !mostrar;
+            if (mostrar) visibles++;
+        });
+        sinCoincidencias.hidden = !consulta || visibles > 0;
+        const hayMas = !consulta && chips.length > LIMITE_DEPARTAMENTOS;
+        verTodosDep.hidden = !hayMas || (!expandido && recortados === 0);
+        verTodosDep.textContent = expandido ? 'Mostrar menos' : `Mostrar todos (${chips.length})`;
+    }
+
+    buscarDep.addEventListener('input', filtrarDepartamentos);
+    // Enter en el buscador no debe crear el sorteo
+    buscarDep.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+    verTodosDep.addEventListener('click', () => { expandido = !expandido; filtrarDepartamentos(); });
+
     document.getElementById('limpiarFiltros').addEventListener('click', () => {
         form.querySelectorAll('.filter-group input[type="checkbox"]:checked').forEach((c) => { c.checked = false; });
+        buscarDep.value = '';
         actualizar(null);
     });
+
+    filtrarDepartamentos();
 
     pintarAlcance({ empresa: [], distrito: [], departamento: [],
         ...Object.fromEntries(CAMPOS.map((c) => [c, [...form.querySelectorAll(`input[name="${c}"]:checked`)].map((i) => i.value)])) });
