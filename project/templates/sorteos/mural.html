@@ -29,6 +29,35 @@
             padding: 1.2vh 2vw;
         }
         header h1 { grid-column: 2; }
+        /* Selector de sorteo: discreto al proyectar, visible al pasar el mouse o con el teclado */
+        .filtro { grid-column: 1; justify-self: start; min-width: 0; max-width: 100%; }
+        .filtro select {
+            max-width: min(28vw, 360px);
+            min-height: 40px;
+            padding: 6px 34px 6px 12px;
+            border: 0;
+            border-radius: 10px;
+            font: 600 clamp(.85rem, 1.8vh, 1.1rem) var(--font);
+            color: #fff;
+            background: rgb(255 255 255 / .1) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23f5c518' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center;
+            box-shadow: inset 0 0 0 1px rgb(255 255 255 / .18);
+            appearance: none;
+            cursor: pointer;
+            text-overflow: ellipsis;
+            opacity: .55;
+            transition: opacity .15s ease-out, box-shadow .15s ease-out;
+        }
+        .filtro select:hover, .filtro select:focus-visible { opacity: 1; box-shadow: inset 0 0 0 1px var(--gold); }
+        .filtro select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+        .filtro option { color: #1c2417; background: #fff; }
+        /* Sin mover el mouse unos segundos: selector, botón y cursor se ocultan (como en la ruleta) */
+        .filtro, .fs { transition: opacity .3s ease-out, visibility 0s linear 0s; }
+        body.is-quieto { cursor: none; }
+        body.is-quieto .filtro, body.is-quieto .fs {
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity .6s ease-out, visibility 0s linear .6s;
+        }
         header .count { grid-column: 3; justify-self: end; }
         h1 {
             margin: 0;
@@ -131,7 +160,15 @@
 <body class="mural" data-api-url="{{ url_for('sorteos.api_ganadores', sorteo=sorteo.id) if sorteo else url_for('sorteos.api_ganadores') }}">
     <div class="cintas" aria-hidden="true"></div>
     <header>
-        <h1>Ganadores <small>{{ sorteo.nombre if sorteo else 'Todos los sorteos' }}</small></h1>
+        <div class="filtro">
+            <select id="filtroSorteo" aria-label="Mostrar ganadores de" data-base-url="{{ url_for('sorteos.mural') }}" data-api-base="{{ url_for('sorteos.api_ganadores') }}">
+                <option value="">Todos los sorteos</option>
+                {% for s in sorteos %}
+                <option value="{{ s.id }}" {{ 'selected' if sorteo and sorteo.id == s.id }}>{{ s.nombre }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <h1>Ganadores <small id="subtitulo">{{ sorteo.nombre if sorteo else 'Todos los sorteos' }}</small></h1>
         <div class="count"><b id="total">0</b><span>ganadores</span></div>
     </header>
     <section class="ultimo" id="ultimo" hidden aria-live="polite">
@@ -147,7 +184,8 @@
     (function () {
         const mural = document.getElementById('mural');
         const total = document.getElementById('total');
-        const apiUrl = document.body.dataset.apiUrl;
+        let apiUrl = document.body.dataset.apiUrl;
+        let consulta = 0;   // Descarta respuestas de un sorteo anterior al cambiar el filtro
         const ultimo = document.getElementById('ultimo');
         const ultimoLabel = document.getElementById('ultimoLabel');
         const ultimoNombre = document.getElementById('ultimoNombre');
@@ -190,10 +228,12 @@
         }
 
         async function cargar() {
+            const esta = ++consulta;
             try {
                 const resp = await fetch(apiUrl, { headers: { Accept: 'application/json' }, cache: 'no-store' });
                 if (resp.status === 401) return location.reload();
                 const data = await resp.json();
+                if (esta !== consulta) return;
                 const ids = data.ganadores.map((g) => g.id).join(',');
                 if (conocidos !== null && ids === conocidos.join(',')) return;
 
@@ -219,6 +259,37 @@
                 ajustar();
             } catch (err) { /* Se reintenta en el siguiente ciclo */ }
         }
+
+        // Cambiar de sorteo sin recargar: se mantiene la pantalla completa
+        const filtro = document.getElementById('filtroSorteo');
+        const subtitulo = document.getElementById('subtitulo');
+        filtro.addEventListener('change', () => {
+            const id = filtro.value;
+            const qs = id ? `?sorteo=${encodeURIComponent(id)}` : '';
+            apiUrl = filtro.dataset.apiBase + qs;
+            subtitulo.textContent = id ? filtro.selectedOptions[0].textContent : 'Todos los sorteos';
+            history.replaceState(null, '', filtro.dataset.baseUrl + qs);   // Al recargar se conserva
+            conocidos = null;   // Lista nueva: sin destellos de "nuevo ganador"
+            clearTimeout(temporizadorUltimo);
+            ultimo.classList.remove('is-new');
+            cargar();
+        });
+
+        // Ocultar los controles tras 3 s sin actividad; vuelven al mover el mouse, tocar o usar el teclado
+        let temporizadorQuieto = null;
+        function mostrarControles() {
+            document.body.classList.remove('is-quieto');
+            clearTimeout(temporizadorQuieto);
+            temporizadorQuieto = setTimeout(() => {
+                if (document.activeElement === filtro) return;   // Con el selector abierto no se esconde
+                document.body.classList.add('is-quieto');
+            }, 3000);
+        }
+        ['mousemove', 'mousedown', 'touchstart', 'keydown'].forEach((ev) =>
+            document.addEventListener(ev, mostrarControles, { passive: true }));
+        filtro.addEventListener('blur', mostrarControles);
+        filtro.addEventListener('change', () => filtro.blur());
+        mostrarControles();
 
         cargar();
         setInterval(cargar, 3000); // Rápido para seguir el ritmo de la ruleta

@@ -469,7 +469,9 @@ def ganadores_csv():
 def mural():
     sorteo_id = request.args.get('sorteo', type=int)
     sorteo = _obtener_sorteo(sorteo_id) if sorteo_id else None
-    return render_template('sorteos/mural.html', sorteo=sorteo)
+    # Para el selector del mural: cambiar de sorteo sin salir de la pantalla
+    sorteos = query('SELECT id, nombre FROM sorteos ORDER BY created_at DESC')
+    return render_template('sorteos/mural.html', sorteo=sorteo, sorteos=sorteos)
 
 
 @sorteos_bp.route('/api/ganadores')
