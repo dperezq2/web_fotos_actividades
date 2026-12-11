@@ -50,7 +50,7 @@ def _load_secret_key():
 app = Flask(__name__)
 app.secret_key = _load_secret_key()
 app.config.update(
-    MAX_CONTENT_LENGTH=50 * 1024 * 1024,  # Igual que client_max_body_size de Nginx
+    MAX_CONTENT_LENGTH=60 * 1024 * 1024,  # Igual que client_max_body_size de Nginx (foto de 50 MB + margen)
     SESSION_TYPE='filesystem',
     SESSION_PERMANENT=False,
     SESSION_USE_SIGNER=True,

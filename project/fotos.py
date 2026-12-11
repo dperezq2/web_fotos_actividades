@@ -36,7 +36,7 @@ ACTIVITIES = {
     'actividad-bananero': 'Actividad del Bananero',
 }
 
-MAX_PHOTO_MB = 25
+MAX_PHOTO_MB = 50
 ALLOWED_EXTENSIONS = {'jpg', 'jpeg', 'png', 'webp'}
 # Formato detectado por Pillow -> extensión con la que se guarda
 FORMAT_EXTENSIONS = {'JPEG': 'jpg', 'MPO': 'jpg', 'PNG': 'png', 'WEBP': 'webp'}

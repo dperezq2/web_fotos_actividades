@@ -196,7 +196,7 @@
             });
             xhr.addEventListener('error', () => resolve({ estado: 'error', mensaje: 'Sin conexión' }));
             xhr.addEventListener('timeout', () => resolve({ estado: 'error', mensaje: 'Tiempo agotado' }));
-            xhr.timeout = 180000;
+            xhr.timeout = 600000;  // 10 min: una foto de 50 MB con señal débil tarda
             xhr.send(data);
         });
     }
