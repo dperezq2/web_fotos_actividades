@@ -10,7 +10,7 @@
     <div class="filter-search">
         <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
         <input type="search" class="input filter-search__input" id="buscarDepartamento" autocomplete="off"
-               placeholder="Buscar departamento o finca" aria-label="Buscar departamento o finca">
+               placeholder="Buscar región" aria-label="Buscar región">
     </div>
     {% endif %}
     <div class="chips" data-chips>
@@ -24,7 +24,7 @@
     <p class="hint" data-vacio {% if opciones[campo] %}hidden{% endif %}>{{ vacio }}</p>
     {% if campo == 'departamento' %}
     <button type="button" class="btn btn--ghost btn--sm filter-more" id="verTodosDep" hidden></button>
-    <p class="hint" id="sinCoincidencias" hidden>Ningún departamento coincide con la búsqueda.</p>
+    <p class="hint" id="sinCoincidencias" hidden>Ninguna región coincide con la búsqueda.</p>
     {% endif %}
 </fieldset>
 {% endmacro %}
@@ -56,7 +56,7 @@
             <button type="button" class="btn btn--ghost btn--sm" id="limpiarFiltros"><i class="fa-solid fa-eraser"></i> Limpiar filtros</button>
         </div>
         <p class="hint">
-            Ve de arriba hacia abajo: al marcar una <b>empresa</b> solo verás sus distritos, y al marcar un <b>distrito</b> solo sus departamentos.
+            Ve de arriba hacia abajo: al marcar una <b>empresa</b> solo verás sus distritos, y al marcar un <b>distrito</b> solo sus regiones.
             Si no marcas nada en un grupo, se incluye a todos.
         </p>
         {% if listas|length > 1 %}
@@ -77,7 +77,7 @@
         {% endif %}
         {{ grupo_filtro('empresa', 'Empresa', 'fa-building', 'Sin datos de empresa en el personal.') }}
         {{ grupo_filtro('distrito', 'Distrito', 'fa-map-location-dot', 'No hay distritos para la empresa elegida.') }}
-        {{ grupo_filtro('departamento', 'Departamento', 'fa-sitemap', 'No hay departamentos para lo elegido.') }}
+        {{ grupo_filtro('departamento', 'Región', 'fa-sitemap', 'No hay regiones para lo elegido.') }}
     </section>
 
     <div class="summary-bar">

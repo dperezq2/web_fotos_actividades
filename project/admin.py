@@ -105,9 +105,12 @@ def cambiar_rol(user_id):
 # ==================== Empleados ====================
 
 # Columnas extra (p. ej. un path_fotografia de archivos viejos) se ignoran sin dar error
-CSV_COLUMNS = ('cue', 'nombre_completo', 'empresa', 'distrito', 'departamento')
+# La columna "region" del archivo se guarda en empleados.departamento (la base de datos no cambia)
+CSV_COLUMNS = ('cue', 'nombre_completo', 'empresa', 'distrito', 'region')
 CSV_REQUIRED = ('cue', 'nombre_completo')
-CSV_MAX_LENGTH = {'cue': 10, 'nombre_completo': 150, 'empresa': 60, 'distrito': 60, 'departamento': 80}
+CSV_MAX_LENGTH = {'cue': 10, 'nombre_completo': 150, 'empresa': 60, 'distrito': 60, 'region': 80}
+# Otros nombres aceptados en el encabezado; "departamento" para archivos anteriores
+CSV_ALIAS = {'región': 'region', 'departamento': 'region'}
 CSV_MAX_BYTES = 5 * 1024 * 1024
 MAX_ERRORES_MOSTRADOS = 25
 POR_PAGINA = 50
@@ -193,7 +196,7 @@ def cambiar_estado_empleado(empleado_id):
 
 @admin_bp.route('/empleados/plantilla.csv')
 def plantilla_csv():
-    contenido = ','.join(CSV_COLUMNS) + '\r\n' + '24702,Sergio Israel Monteflores Mujo,Palo Blanco,Distrito 1,SISTEMAS\r\n'
+    contenido = ','.join(CSV_COLUMNS) + '\r\n' + '24702,Sergio Israel Monteflores Mujo,Palo Blanco,Distrito 1,Región 1\r\n'
     return Response(
         '﻿' + contenido,  # BOM para que Excel respete los acentos
         mimetype='text/csv',
@@ -239,6 +242,7 @@ def leer_csv_empleados(raw):
         return [], ['El archivo está vacío']
 
     encabezados = [h.strip().lower().replace(' ', '_') for h in encabezados]
+    encabezados = [CSV_ALIAS.get(h, h) for h in encabezados]
     faltantes = [c for c in CSV_REQUIRED if c not in encabezados]
     if faltantes:
         return [], [f"Faltan las columnas: {', '.join(faltantes)}. Encabezados encontrados: {', '.join(encabezados)}"]

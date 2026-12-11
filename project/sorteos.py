@@ -455,7 +455,7 @@ def ganadores_csv():
     lista = query(f'SELECT {columnas} {base} ORDER BY g.sorteo_id, g.posicion', params)
     salida = io.StringIO()
     writer = csv.writer(salida)
-    writer.writerow(['sorteo', 'posicion', 'cue', 'nombre', 'empresa', 'distrito', 'departamento', 'fecha'])
+    writer.writerow(['sorteo', 'posicion', 'cue', 'nombre', 'empresa', 'distrito', 'region', 'fecha'])
     for w in lista:
         writer.writerow([w['sorteo'], w['posicion'], w['cue'], w['nombre'], w['empresa'] or '',
                          w['distrito'] or '', w['departamento'] or '', w['fecha'].strftime('%Y-%m-%d %H:%M')])

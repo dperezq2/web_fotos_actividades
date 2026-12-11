@@ -107,7 +107,7 @@
         </div>
 
         <p class="hint">
-            Columnas: <code>cue,nombre_completo,empresa,distrito,departamento</code>.
+            Columnas: <code>cue,nombre_completo,empresa,distrito,region</code>.
             Solo <b>cue</b> y <b>nombre_completo</b> son obligatorias. Si el CUE ya existe en la lista, se actualizan sus datos.
             Si alguna línea tiene un error, no se importa nada.
         </p>
@@ -120,7 +120,7 @@
     <form method="get" class="form-grid form-grid--filters {{ 'con-lista' if listas|length > 1 }}" style="margin-bottom:16px">
         <div class="field">
             <label for="q">Buscar</label>
-            <input class="input" type="search" id="q" name="q" value="{{ q }}" placeholder="CUE, nombre o departamento">
+            <input class="input" type="search" id="q" name="q" value="{{ q }}" placeholder="CUE, nombre o región">
         </div>
         {% if listas|length > 1 %}
         <div class="field">
@@ -157,7 +157,7 @@
                     {% if listas|length > 1 %}<th>Lista</th>{% endif %}
                     <th>Empresa</th>
                     <th>Distrito</th>
-                    <th>Departamento</th>
+                    <th>Región</th>
                     <th>Estado</th>
                     <th><span class="visually-hidden">Acciones</span></th>
                 </tr>
@@ -170,7 +170,7 @@
                     {% if listas|length > 1 %}<td data-label="Lista"><span class="tag tag--muted">{{ e.lista }}</span></td>{% endif %}
                     <td data-label="Empresa">{{ e.empresa or '—' }}</td>
                     <td data-label="Distrito">{{ e.distrito or '—' }}</td>
-                    <td data-label="Departamento">{{ e.departamento or '—' }}</td>
+                    <td data-label="Región">{{ e.departamento or '—' }}</td>
                     <td data-label="Estado">
                         {% if e.ha_ganado %}
                         <span class="tag tag--gold"><i class="fa-solid fa-trophy"></i> Ganó</span>
