@@ -10,6 +10,7 @@
     <style>
         :root { --gold: #f5c518; }
         * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
         html, body { height: 100%; margin: 0; }
         body {
             display: flex;
@@ -29,28 +30,78 @@
             padding: 1.2vh 2vw;
         }
         header h1 { grid-column: 2; }
-        /* Selector de sorteo: discreto al proyectar, visible al pasar el mouse o con el teclado */
-        .filtro { grid-column: 1; justify-self: start; min-width: 0; max-width: 100%; }
-        .filtro select {
-            max-width: min(28vw, 360px);
+
+        /* Herramientas (lupa + distrito): discretas al proyectar, visibles al pasar el mouse o con el teclado */
+        .filtro {
+            grid-column: 1;
+            justify-self: start;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            max-width: 100%;
+        }
+        .control {
             min-height: 40px;
-            padding: 6px 34px 6px 12px;
             border: 0;
             border-radius: 10px;
             font: 600 clamp(.85rem, 1.8vh, 1.1rem) var(--font);
             color: #fff;
-            background: rgb(255 255 255 / .1) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23f5c518' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center;
+            background-color: rgb(255 255 255 / .1);
             box-shadow: inset 0 0 0 1px rgb(255 255 255 / .18);
-            appearance: none;
-            cursor: pointer;
-            text-overflow: ellipsis;
             opacity: .55;
             transition: opacity .15s ease-out, box-shadow .15s ease-out;
         }
-        .filtro select:hover, .filtro select:focus-visible { opacity: 1; box-shadow: inset 0 0 0 1px var(--gold); }
+        .control:hover, .control:focus-visible, .control:focus-within, .buscador.is-abierto {
+            opacity: 1;
+            box-shadow: inset 0 0 0 1px var(--gold);
+        }
+        .filtro select {
+            min-width: 0;
+            max-width: min(22vw, 300px);
+            padding: 6px 34px 6px 12px;
+            background: rgb(255 255 255 / .1) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23f5c518' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center;
+            appearance: none;
+            cursor: pointer;
+            text-overflow: ellipsis;
+        }
         .filtro select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
         .filtro option { color: #1c2417; background: #fff; }
-        /* Sin mover el mouse unos segundos: selector, botón y cursor se ocultan (como en la ruleta) */
+
+        /* Buscador: una lupa que se extiende al hacer clic */
+        .buscador { display: flex; align-items: center; flex: 0 0 auto; min-width: 0; }
+        .buscador__btn, .buscador__cerrar {
+            display: grid;
+            place-items: center;
+            flex: 0 0 auto;
+            width: 40px;
+            height: 40px;
+            padding: 0;
+            border: 0;
+            background: none;
+            color: var(--gold);
+            font-size: 1rem;
+            cursor: pointer;
+        }
+        .buscador__cerrar { width: 36px; color: #d6e8cb; }
+        .buscador__cerrar:hover { color: #fff; }
+        .buscador input {
+            width: 0;
+            min-width: 0;
+            padding: 0;
+            border: 0;
+            outline: 0;
+            background: none;
+            color: #fff;
+            font: inherit;
+            transition: width .3s var(--ease-out);
+        }
+        .buscador input::placeholder { color: #b9d0ad; }
+        .buscador input::-webkit-search-cancel-button { display: none; }
+        .buscador.is-abierto input { width: min(20vw, 260px); }
+        .buscador:not(.is-abierto) .buscador__cerrar { display: none; }
+
+        /* Sin mover el mouse unos segundos: herramientas, botón y cursor se ocultan (como en la ruleta) */
         .filtro, .fs { transition: opacity .3s ease-out, visibility 0s linear 0s; }
         body.is-quieto { cursor: none; }
         body.is-quieto .filtro, body.is-quieto .fs {
@@ -69,6 +120,113 @@
             color: var(--gold);
         }
         h1 small { display: block; margin-top: .3em; font-size: .42em; font-weight: 600; letter-spacing: 0; color: #d6e8cb; }
+
+        /* Subtítulo con flechita: un select invisible encima del texto (el ancho sigue al nombre elegido) */
+        .sorteo-pick {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: .35em;
+            padding: .12em .45em;
+            border-radius: .45em;
+            cursor: pointer;
+            transition: background-color .15s ease-out;
+        }
+        .sorteo-pick:hover, .sorteo-pick:focus-within { background: rgb(255 255 255 / .1); color: #fff; }
+        .sorteo-pick:focus-within { outline: 2px solid var(--gold); outline-offset: 1px; }
+        .sorteo-pick__flecha { font-size: .7em; color: var(--gold); transition: opacity .3s ease-out; }
+        .sorteo-pick select {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            font-size: 16px;   /* Evita el zoom automático del iPhone al tocarlo */
+            cursor: pointer;
+        }
+        .sorteo-pick option { color: #1c2417; background: #fff; }
+        /* Al proyectar sin mover el mouse, el subtítulo queda como texto limpio */
+        body.is-quieto .sorteo-pick__flecha { opacity: 0; }
+
+        /* ---------- Desplegables propios (noche + maíz), en lugar del menú nativo ---------- */
+        .desplegable { position: relative; display: inline-flex; min-width: 0; }
+        .desplegable__nativo { display: none !important; }   /* Sigue guardando el valor y avisando el cambio */
+        .desplegable__btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+            max-width: min(22vw, 300px);
+            padding: 6px 12px;
+            text-align: left;
+            cursor: pointer;
+        }
+        .desplegable__valor { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .desplegable__chevron { font-size: .75em; color: var(--gold); transition: transform .2s var(--ease-out); }
+        .desplegable.is-open .desplegable__chevron,
+        .desplegable.is-open .sorteo-pick__flecha { transform: rotate(180deg); }
+        .desplegable.is-open .control { opacity: 1; box-shadow: inset 0 0 0 1px var(--gold); }
+        .desplegable__btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+        .sorteo-pick.desplegable { display: inline-flex; padding: 0; }
+        .sorteo-pick__btn {
+            display: inline-flex;
+            align-items: center;
+            gap: .35em;
+            padding: .12em .45em;
+            border: 0;
+            border-radius: .45em;
+            background: none;
+            color: inherit;
+            font: inherit;
+            letter-spacing: inherit;
+            cursor: pointer;
+        }
+        .sorteo-pick__btn:focus-visible { outline: none; }   /* El contorno lo dibuja .sorteo-pick */
+        .sorteo-pick__flecha { transition: opacity .3s ease-out, transform .2s var(--ease-out); }
+
+        .desplegable__menu {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 0;
+            z-index: 50;
+            min-width: 100%;
+            width: max-content;
+            max-width: min(90vw, 380px);
+            max-height: min(60vh, 420px);
+            overflow: auto;
+            margin: 0;
+            padding: 6px;
+            list-style: none;
+            border-radius: 14px;
+            background: #123306;
+            box-shadow:
+                inset 0 0 0 1px rgb(245 197 24 / .35),
+                0 2px 6px rgb(0 0 0 / .3),
+                0 22px 44px -14px rgb(0 0 0 / .75);
+            font: 600 clamp(.95rem, 1.8vh, 1.1rem) var(--font);
+            letter-spacing: 0;
+            text-align: left;
+            color: #e3efdb;
+            scrollbar-color: rgb(245 197 24 / .5) transparent;
+            transform-origin: top center;
+            animation: menu-abre .16s var(--ease-out);
+        }
+        .sorteo-pick .desplegable__menu { left: 50%; translate: -50% 0; min-width: 240px; }
+        @keyframes menu-abre { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+        .desplegable__op {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 9px 12px;
+            border-radius: 9px;
+            cursor: pointer;
+        }
+        .desplegable__op.is-active { background: rgb(255 255 255 / .09); color: #fff; }
+        .desplegable__op[aria-selected="true"] { color: var(--gold); font-weight: 700; }
+        .desplegable__check { margin-left: auto; font-size: .85em; color: var(--gold); visibility: hidden; }
+        .desplegable__op[aria-selected="true"] .desplegable__check { visibility: visible; }
+        @media (prefers-reduced-motion: reduce) { .desplegable__menu { animation: none; } }
         .count {
             text-align: right;
             font-size: clamp(1rem, 3vh, 2.4rem);
@@ -139,7 +297,7 @@
             from { transform: scale(.85); opacity: 0; }
             to { transform: none; opacity: 1; }
         }
-        .vacio { display: grid; place-items: center; height: 100%; font-size: 4vh; color: #d6e8cb; }
+        .vacio { display: grid; place-items: center; height: 100%; margin: 0; font-size: 4vh; text-align: center; color: #d6e8cb; }
         .fs {
             position: fixed;
             right: 12px;
@@ -155,21 +313,73 @@
             transition: opacity .15s ease-out;
         }
         .fs:hover, .fs:focus-visible { opacity: 1; }
+
+        /* ---------- Celular y tablet vertical: una sola columna con scroll, letra legible ---------- */
+        @media (max-width: 699px), (max-width: 1024px) and (orientation: portrait) {
+            html, body { height: auto; }
+            body { display: block; min-height: 100dvh; overflow: auto; }
+            header {
+                grid-template-columns: minmax(0, 1fr) auto;
+                gap: 12px 16px;
+                padding: 18px 16px 14px;
+            }
+            header h1 { grid-column: 1; grid-row: 1; text-align: left; font-size: 2rem; }
+            header .count { grid-column: 2; grid-row: 1; font-size: 1.6rem; }
+            .filtro { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; flex-wrap: wrap; }
+            .control { min-height: 44px; font-size: 1rem; opacity: 1; }
+            .filtro select { flex: 1 1 0; max-width: none; }
+            .filtro .desplegable { flex: 1 1 0; }
+            .desplegable__btn { width: 100%; max-width: none; }
+            .desplegable__menu { max-width: calc(100vw - 32px); }
+            .sorteo-pick .desplegable__menu { left: 0; translate: none; }
+            .buscador__btn { width: 44px; height: 44px; }
+            /* Abierto, el buscador ocupa toda la fila y el distrito pasa debajo */
+            .buscador.is-abierto { flex: 1 1 100%; }
+            .buscador.is-abierto input { flex: 1; width: auto; }
+            /* En el celular las herramientas no se esconden ni hace falta pantalla completa */
+            body.is-quieto .filtro { opacity: 1; visibility: visible; }
+            body.is-quieto .sorteo-pick__flecha { opacity: 1; }
+            .sorteo-pick { margin-left: -.45em; }   /* El texto queda alineado con "Ganadores" */
+            .fs { display: none; }
+            .ultimo { flex-direction: column; gap: 2px; margin: 0 16px 14px; padding: 12px 16px; border-radius: 14px; }
+            .ultimo__label { font-size: .9rem; }
+            .ultimo__nombre { font-size: 1.6rem; }
+            main { padding: 0 16px 28px; }
+            #mural { height: auto; columns: auto !important; font-size: 1.1rem !important; }
+            #mural li { padding: .55em .4em; border-bottom: 1px solid rgb(255 255 255 / .08); }
+            .vacio { height: auto; padding: 18vh 0; font-size: 1.3rem; }
+        }
     </style>
 </head>
-<body class="mural" data-api-url="{{ url_for('sorteos.api_ganadores', sorteo=sorteo.id) if sorteo else url_for('sorteos.api_ganadores') }}">
+<body class="mural"
+      data-api-base="{{ url_for('sorteos.api_ganadores') }}"
+      data-base-url="{{ url_for('sorteos.mural') }}">
     <div class="cintas" aria-hidden="true"></div>
     <header>
-        <div class="filtro">
-            <select id="filtroSorteo" aria-label="Mostrar ganadores de" data-base-url="{{ url_for('sorteos.mural') }}" data-api-base="{{ url_for('sorteos.api_ganadores') }}">
-                <option value="">Todos los sorteos</option>
-                {% for s in sorteos %}
-                <option value="{{ s.id }}" {{ 'selected' if sorteo and sorteo.id == s.id }}>{{ s.nombre }}</option>
+        <div class="filtro" id="herramientas">
+            <div class="buscador control" id="buscador">
+                <button type="button" class="buscador__btn" id="buscarBtn" aria-label="Buscar ganador" aria-expanded="false" aria-controls="buscarInput">
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                </button>
+                <input type="search" id="buscarInput" placeholder="Buscar ganador…" aria-label="Buscar ganador" autocomplete="off" tabindex="-1">
+                <button type="button" class="buscador__cerrar" id="buscarCerrar" aria-label="Cerrar búsqueda">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+            </div>
+            <select class="control" id="filtroDistrito" aria-label="Mostrar ganadores del distrito">
+                <option value="">Todos los distritos</option>
+                {% for d in distritos %}
+                <option value="{{ d }}" {{ 'selected' if d == distrito }}>{{ d }}</option>
                 {% endfor %}
             </select>
         </div>
-        <h1>Ganadores <small id="subtitulo">{{ sorteo.nombre if sorteo else 'Todos los sorteos' }}</small></h1>
-        <div class="count"><b id="total">0</b><span>ganadores</span></div>
+        <h1>Ganadores <small><span class="sorteo-pick"><span id="sorteoNombre">{{ sorteo.nombre if sorteo else 'Todos los sorteos' }}</span><i class="fa-solid fa-chevron-down sorteo-pick__flecha" aria-hidden="true"></i><select id="filtroSorteo" aria-label="Cambiar de sorteo">
+                    <option value="">Todos los sorteos</option>
+                    {% for s in sorteos %}
+                    <option value="{{ s.id }}" {{ 'selected' if sorteo and sorteo.id == s.id }}>{{ s.nombre }}</option>
+                    {% endfor %}
+                </select></span><span id="subDistrito">{{ ' · ' ~ distrito if distrito }}</span></small></h1>
+        <div class="count"><b id="total">0</b><span id="totalLabel">ganadores</span></div>
     </header>
     <section class="ultimo" id="ultimo" hidden aria-live="polite">
         <span class="ultimo__label" id="ultimoLabel">Último ganador</span>
@@ -177,20 +387,174 @@
     </section>
     <main>
         <ol id="mural"></ol>
+        <p class="vacio" id="sinCoincidencias" hidden></p>
     </main>
     <button class="fs" id="fs" title="Pantalla completa" aria-label="Pantalla completa"><i class="fa-solid fa-expand"></i></button>
 
     <script>
     (function () {
+        const datos = document.body.dataset;
         const mural = document.getElementById('mural');
         const total = document.getElementById('total');
-        let apiUrl = document.body.dataset.apiUrl;
-        let consulta = 0;   // Descarta respuestas de un sorteo anterior al cambiar el filtro
+        const totalLabel = document.getElementById('totalLabel');
         const ultimo = document.getElementById('ultimo');
         const ultimoLabel = document.getElementById('ultimoLabel');
         const ultimoNombre = document.getElementById('ultimoNombre');
+        const herramientas = document.getElementById('herramientas');
+        const filtro = document.getElementById('filtroDistrito');
+        const filtroSorteo = document.getElementById('filtroSorteo');
+        const sorteoNombre = document.getElementById('sorteoNombre');
+        const subDistrito = document.getElementById('subDistrito');
+        const buscador = document.getElementById('buscador');
+        const buscarBtn = document.getElementById('buscarBtn');
+        const buscarInput = document.getElementById('buscarInput');
+        const buscarCerrar = document.getElementById('buscarCerrar');
+        const sinCoincidencias = document.getElementById('sinCoincidencias');
+
+        const normalizar = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+
+        // ---------- Desplegables propios: el <select> queda oculto y sigue siendo la fuente del valor ----------
+        function crearDesplegable(select, contenedor, boton, valorEl, n) {
+            contenedor.classList.add('desplegable');
+            select.classList.add('desplegable__nativo');
+            select.tabIndex = -1;
+            select.setAttribute('aria-hidden', 'true');
+            boton.type = 'button';
+            boton.setAttribute('aria-haspopup', 'listbox');
+            boton.setAttribute('aria-expanded', 'false');
+            boton.setAttribute('aria-controls', `desplegable${n}`);
+            boton.setAttribute('aria-label', select.getAttribute('aria-label'));
+
+            const menu = document.createElement('ul');
+            menu.className = 'desplegable__menu';
+            menu.id = `desplegable${n}`;
+            menu.setAttribute('role', 'listbox');
+            menu.hidden = true;
+            const opciones = [...select.options].map((opcion, i) => {
+                const li = document.createElement('li');
+                li.className = 'desplegable__op';
+                li.id = `desplegable${n}-op${i}`;
+                li.setAttribute('role', 'option');
+                const texto = document.createElement('span');
+                texto.textContent = opcion.textContent.trim();
+                const check = document.createElement('i');
+                check.className = 'fa-solid fa-check desplegable__check';
+                check.setAttribute('aria-hidden', 'true');
+                li.append(texto, check);
+                menu.appendChild(li);
+                return li;
+            });
+            contenedor.appendChild(menu);
+            let activa = null;
+
+            function pintar() {
+                const elegida = select.options[select.selectedIndex];
+                if (valorEl && elegida) valorEl.textContent = elegida.textContent.trim();
+                opciones.forEach((li, i) => li.setAttribute('aria-selected', String(i === select.selectedIndex)));
+            }
+            function marcarActiva(li) {
+                if (activa) activa.classList.remove('is-active');
+                activa = li;
+                if (li) {
+                    li.classList.add('is-active');
+                    li.scrollIntoView({ block: 'nearest' });
+                    boton.setAttribute('aria-activedescendant', li.id);
+                } else {
+                    boton.removeAttribute('aria-activedescendant');
+                }
+            }
+            function abrir() {
+                menu.hidden = false;
+                contenedor.classList.add('is-open');
+                boton.setAttribute('aria-expanded', 'true');
+                marcarActiva(opciones[select.selectedIndex] || opciones[0]);
+            }
+            function cerrar() {
+                if (menu.hidden) return;
+                menu.hidden = true;
+                contenedor.classList.remove('is-open');
+                boton.setAttribute('aria-expanded', 'false');
+                marcarActiva(null);
+            }
+            function elegir(li, conTeclado) {
+                const i = opciones.indexOf(li);
+                const cambio = i !== select.selectedIndex;
+                select.selectedIndex = i;
+                pintar();
+                cerrar();
+                // Con teclado el foco se queda; con el mouse se suelta para que los controles puedan ocultarse
+                if (conTeclado) boton.focus(); else boton.blur();
+                if (cambio) select.dispatchEvent(new Event('change'));
+            }
+
+            boton.addEventListener('click', () => (menu.hidden ? abrir() : cerrar()));
+            let letras = '';
+            let temporizadorLetras = null;
+            boton.addEventListener('keydown', (e) => {
+                const abierto = !menu.hidden;
+                if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    if (!abierto) { abrir(); return; }
+                    const i = opciones.indexOf(activa);
+                    marcarActiva(opciones[e.key === 'ArrowDown' ? Math.min(i + 1, opciones.length - 1) : Math.max(i - 1, 0)]);
+                } else if ((e.key === 'Home' || e.key === 'End') && abierto) {
+                    e.preventDefault();
+                    marcarActiva(opciones[e.key === 'Home' ? 0 : opciones.length - 1]);
+                } else if ((e.key === 'Enter' || e.key === ' ') && abierto) {
+                    e.preventDefault();
+                    if (activa) elegir(activa, true);
+                } else if (e.key === 'Escape' && abierto) {
+                    e.preventDefault();
+                    cerrar();
+                } else if (e.key === 'Tab') {
+                    cerrar();
+                } else if (e.key.length === 1 && e.key !== ' ' && e.key !== '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                    // Escribir letras salta a la opción que empieza así (como en el nativo)
+                    letras += normalizar(e.key);
+                    clearTimeout(temporizadorLetras);
+                    temporizadorLetras = setTimeout(() => { letras = ''; }, 600);
+                    const encontrada = opciones.find((li) => normalizar(li.textContent).startsWith(letras));
+                    if (encontrada) { if (!abierto) abrir(); marcarActiva(encontrada); }
+                }
+            });
+            menu.addEventListener('mousedown', (e) => e.preventDefault());   // El botón no pierde el foco
+            menu.addEventListener('click', (e) => {
+                const li = e.target.closest('.desplegable__op');
+                if (li) elegir(li, false);
+            });
+            menu.addEventListener('mousemove', (e) => {
+                const li = e.target.closest('.desplegable__op');
+                if (li && li !== activa) marcarActiva(li);
+            });
+            document.addEventListener('pointerdown', (e) => { if (!contenedor.contains(e.target)) cerrar(); });
+            boton.addEventListener('blur', () => setTimeout(() => {
+                if (!contenedor.contains(document.activeElement)) cerrar();
+            }, 120));
+            select.addEventListener('change', pintar);
+            pintar();
+        }
+
+        let apiUrl = '';
+        let consulta = 0;   // Descarta respuestas de un distrito anterior al cambiar el filtro
         let conocidos = null;
+        let totalGanadores = 0;
         let temporizadorUltimo = null;
+
+        // Sorteo (subtítulo) y distrito se combinan; los botones "Mural" llegan con el sorteo ya elegido
+        function parametros() {
+            const p = new URLSearchParams();
+            if (filtroSorteo.value) p.set('sorteo', filtroSorteo.value);
+            if (filtro.value) p.set('distrito', filtro.value);
+            const qs = p.toString();
+            return qs ? `?${qs}` : '';
+        }
+        function actualizarFiltro() {
+            const qs = parametros();
+            apiUrl = datos.apiBase + qs;
+            sorteoNombre.textContent = filtroSorteo.value ? filtroSorteo.selectedOptions[0].textContent : 'Todos los sorteos';
+            subDistrito.textContent = filtro.value ? ` · ${filtro.value}` : '';
+            history.replaceState(null, '', datos.baseUrl + qs);   // Al recargar se conserva
+        }
 
         // Muestra en grande al ganador más reciente; si acaba de salir, lo destaca unos segundos
         function mostrarUltimo(ganador, esNuevo) {
@@ -210,9 +574,15 @@
             }
         }
 
-        // Reduce la letra hasta que todos los nombres quepan en pantalla
+        // Reduce la letra hasta que todos los nombres visibles quepan en pantalla
+        const esCelular = window.matchMedia('(max-width: 699px), (max-width: 1024px) and (orientation: portrait)');
         function ajustar() {
-            const n = mural.children.length;
+            if (esCelular.matches) {   // En celular la lista baja con scroll: tamaño fijo desde el CSS
+                mural.style.fontSize = '';
+                mural.style.columnWidth = '';
+                return;
+            }
+            const n = mural.querySelectorAll('li:not([hidden])').length;
             if (!n) return;
             const alto = mural.clientHeight;
             const ancho = mural.clientWidth;
@@ -226,6 +596,63 @@
                 mural.style.columnWidth = `${size * 13}px`;
             }
         }
+
+        // ---------- Búsqueda (sin tildes ni mayúsculas, sobre la lista ya cargada) ----------
+
+        function aplicarBusqueda() {
+            const texto = normalizar(buscarInput.value);
+            let visibles = 0;
+            mural.querySelectorAll('li[data-nombre]').forEach((li) => {
+                const coincide = !texto || li.dataset.nombre.includes(texto);
+                li.hidden = !coincide;
+                if (coincide) visibles++;
+            });
+            const buscando = texto !== '' && totalGanadores > 0;
+            total.textContent = buscando ? visibles : totalGanadores;
+            totalLabel.textContent = buscando ? (visibles === 1 ? 'coincidencia' : 'coincidencias') : 'ganadores';
+            sinCoincidencias.hidden = !(buscando && visibles === 0);
+            if (!sinCoincidencias.hidden) sinCoincidencias.textContent = `Ningún ganador coincide con «${buscarInput.value.trim()}»`;
+            ajustar();
+        }
+
+        function abrirBuscador() {
+            buscador.classList.add('is-abierto');
+            buscarBtn.setAttribute('aria-expanded', 'true');
+            buscarInput.tabIndex = 0;
+            buscarInput.focus();
+        }
+        function cerrarBuscador(devolverFoco = true) {
+            if (!buscador.classList.contains('is-abierto')) return;
+            buscarInput.value = '';
+            buscador.classList.remove('is-abierto');
+            buscarBtn.setAttribute('aria-expanded', 'false');
+            buscarInput.tabIndex = -1;
+            aplicarBusqueda();
+            if (devolverFoco) buscarBtn.focus();
+            else if (buscador.contains(document.activeElement)) document.activeElement.blur();
+        }
+        // Clic o toque fuera del buscador: se retrae igual que con la ×
+        // (sin dejar el foco en la lupa, para que los controles puedan ocultarse solos)
+        document.addEventListener('pointerdown', (e) => {
+            if (!buscador.contains(e.target)) cerrarBuscador(false);
+        });
+        buscarBtn.addEventListener('click', () => {
+            if (buscador.classList.contains('is-abierto')) buscarInput.focus();
+            else abrirBuscador();
+        });
+        buscarCerrar.addEventListener('click', () => cerrarBuscador());
+        buscarInput.addEventListener('input', aplicarBusqueda);
+        buscarInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') { e.preventDefault(); cerrarBuscador(); }
+            if (e.key === 'Enter') e.preventDefault();
+        });
+        // "/" abre el buscador desde el teclado (si no se está escribiendo en otro lado)
+        document.addEventListener('keydown', (e) => {
+            if (e.key === '/' && !['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+                e.preventDefault();
+                abrirBuscador();
+            }
+        });
 
         async function cargar() {
             const esta = ++consulta;
@@ -245,6 +672,7 @@
                 data.ganadores.forEach((g, i) => {
                     const li = document.createElement('li');
                     if (conocidos !== null && !previos.has(g.id)) li.className = 'is-new';
+                    li.dataset.nombre = normalizar(g.nombre);
                     const num = document.createElement('b');
                     num.textContent = i + 1;
                     const nombre = document.createElement('span');
@@ -252,48 +680,66 @@
                     li.append(num, nombre);
                     mural.appendChild(li);
                 });
-                total.textContent = data.total;
+                totalGanadores = data.total;
                 const hayNuevos = conocidos !== null && data.ganadores.some((g) => !previos.has(g.id));
                 mostrarUltimo(data.ganadores[data.ganadores.length - 1], hayNuevos);
                 conocidos = data.ganadores.map((g) => g.id);
-                ajustar();
+                aplicarBusqueda();   // Mantiene la búsqueda al llegar ganadores nuevos (y ajusta la letra)
             } catch (err) { /* Se reintenta en el siguiente ciclo */ }
         }
 
-        // Cambiar de sorteo sin recargar: se mantiene la pantalla completa
-        const filtro = document.getElementById('filtroSorteo');
-        const subtitulo = document.getElementById('subtitulo');
-        filtro.addEventListener('change', () => {
-            const id = filtro.value;
-            const qs = id ? `?sorteo=${encodeURIComponent(id)}` : '';
-            apiUrl = filtro.dataset.apiBase + qs;
-            subtitulo.textContent = id ? filtro.selectedOptions[0].textContent : 'Todos los sorteos';
-            history.replaceState(null, '', filtro.dataset.baseUrl + qs);   // Al recargar se conserva
+        // Cambiar de sorteo o de distrito sin recargar: se mantiene la pantalla completa
+        [filtro, filtroSorteo].forEach((sel) => sel.addEventListener('change', () => {
+            actualizarFiltro();
             conocidos = null;   // Lista nueva: sin destellos de "nuevo ganador"
             clearTimeout(temporizadorUltimo);
             ultimo.classList.remove('is-new');
+            sel.blur();
             cargar();
-        });
+        }));
 
-        // Ocultar los controles tras 3 s sin actividad; vuelven al mover el mouse, tocar o usar el teclado
+        // Montaje: distrito con un botón nuevo; sorteo usando el propio subtítulo como botón
+        const sorteoPick = document.querySelector('.sorteo-pick');
+        try {
+            const envoltura = document.createElement('div');
+            filtro.parentNode.insertBefore(envoltura, filtro);
+            envoltura.appendChild(filtro);
+            const btnDistrito = document.createElement('button');
+            btnDistrito.className = 'control desplegable__btn';
+            btnDistrito.innerHTML = '<span class="desplegable__valor"></span><i class="fa-solid fa-chevron-down desplegable__chevron" aria-hidden="true"></i>';
+            envoltura.insertBefore(btnDistrito, filtro);
+            crearDesplegable(filtro, envoltura, btnDistrito, btnDistrito.querySelector('.desplegable__valor'), 1);
+
+            const btnSorteo = document.createElement('button');
+            btnSorteo.className = 'sorteo-pick__btn';
+            btnSorteo.append(sorteoNombre, sorteoPick.querySelector('.sorteo-pick__flecha'));
+            sorteoPick.insertBefore(btnSorteo, filtroSorteo);
+            crearDesplegable(filtroSorteo, sorteoPick, btnSorteo, null, 2);
+        } catch (err) { /* Si algo falla quedan los desplegables nativos */ }
+
+        // Ocultar las herramientas tras 3 s sin actividad; vuelven al mover el mouse, tocar o usar el teclado.
+        // No se esconden mientras se usan ni mientras hay una búsqueda escrita.
         let temporizadorQuieto = null;
         function mostrarControles() {
             document.body.classList.remove('is-quieto');
             clearTimeout(temporizadorQuieto);
             temporizadorQuieto = setTimeout(() => {
-                if (document.activeElement === filtro) return;   // Con el selector abierto no se esconde
+                if (herramientas.contains(document.activeElement) || document.activeElement.closest('.sorteo-pick')
+                    || document.querySelector('.desplegable.is-open') || buscarInput.value.trim()) return;
                 document.body.classList.add('is-quieto');
             }, 3000);
         }
         ['mousemove', 'mousedown', 'touchstart', 'keydown'].forEach((ev) =>
             document.addEventListener(ev, mostrarControles, { passive: true }));
-        filtro.addEventListener('blur', mostrarControles);
-        filtro.addEventListener('change', () => filtro.blur());
+        herramientas.addEventListener('focusout', mostrarControles);
+        sorteoPick.addEventListener('focusout', mostrarControles);
         mostrarControles();
 
+        actualizarFiltro();
         cargar();
         setInterval(cargar, 3000); // Rápido para seguir el ritmo de la ruleta
         window.addEventListener('resize', ajustar);
+        if (document.fonts) document.fonts.ready.then(ajustar);   // La fuente cambia el ancho de los nombres
         document.getElementById('fs').addEventListener('click', () => {
             if (document.fullscreenElement) document.exitFullscreen();
             else document.documentElement.requestFullscreen().catch(() => {});

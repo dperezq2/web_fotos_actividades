@@ -104,10 +104,10 @@ def cambiar_rol(user_id):
 
 # ==================== Empleados ====================
 
-CSV_COLUMNS = ('cue', 'nombre_completo', 'empresa', 'distrito', 'departamento', 'path_fotografia')
+# Columnas extra (p. ej. un path_fotografia de archivos viejos) se ignoran sin dar error
+CSV_COLUMNS = ('cue', 'nombre_completo', 'empresa', 'distrito', 'departamento')
 CSV_REQUIRED = ('cue', 'nombre_completo')
-CSV_MAX_LENGTH = {'cue': 10, 'nombre_completo': 150, 'empresa': 60, 'distrito': 60,
-                  'departamento': 80, 'path_fotografia': 255}
+CSV_MAX_LENGTH = {'cue': 10, 'nombre_completo': 150, 'empresa': 60, 'distrito': 60, 'departamento': 80}
 CSV_MAX_BYTES = 5 * 1024 * 1024
 MAX_ERRORES_MOSTRADOS = 25
 POR_PAGINA = 50
@@ -193,7 +193,7 @@ def cambiar_estado_empleado(empleado_id):
 
 @admin_bp.route('/empleados/plantilla.csv')
 def plantilla_csv():
-    contenido = ','.join(CSV_COLUMNS) + '\r\n' + '24702,Sergio Israel Monteflores Mujo,Palo Blanco,Distrito 1,SISTEMAS,\r\n'
+    contenido = ','.join(CSV_COLUMNS) + '\r\n' + '24702,Sergio Israel Monteflores Mujo,Palo Blanco,Distrito 1,SISTEMAS\r\n'
     return Response(
         '﻿' + contenido,  # BOM para que Excel respete los acentos
         mimetype='text/csv',
@@ -317,14 +317,13 @@ def importar_empleados():
             # Quien no viene en el archivo deja de participar; quien viene se reactiva
             cur.execute('UPDATE empleados SET activo = 0 WHERE activo = 1 AND lista = %s', (lista,))
         cur.executemany(
-            f'''INSERT INTO empleados (lista, cue, nombre_completo, empresa, distrito, departamento, path_fotografia)
-                VALUES (%s, %s, %s, %s, %s, %s, %s) AS nuevo
+            f'''INSERT INTO empleados (lista, cue, nombre_completo, empresa, distrito, departamento)
+                VALUES (%s, %s, %s, %s, %s, %s) AS nuevo
                 ON DUPLICATE KEY UPDATE
                     nombre_completo = nuevo.nombre_completo,
                     empresa = nuevo.empresa,
                     distrito = nuevo.distrito,
-                    departamento = nuevo.departamento,
-                    path_fotografia = nuevo.path_fotografia
+                    departamento = nuevo.departamento
                     {', activo = 1' if desactivar_faltantes else ''}''',
             [(lista,) + tuple(f[c] for c in CSV_COLUMNS) for f in filas],
         )

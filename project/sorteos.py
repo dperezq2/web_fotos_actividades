@@ -468,24 +468,34 @@ def ganadores_csv():
 @sorteos_bp.route('/mural')
 def mural():
     sorteo_id = request.args.get('sorteo', type=int)
-    sorteo = _obtener_sorteo(sorteo_id) if sorteo_id else None
-    # Para el selector del mural: cambiar de sorteo sin salir de la pantalla
+    sorteo = _obtener_sorteo(sorteo_id) if sorteo_id else None   # Desde los botones "Mural" de un sorteo
+    distrito = request.args.get('distrito', '').strip()
+    # Para el selector del mural: siempre todos los distritos de los participantes
+    distritos = [r['distrito'] for r in query(
+        "SELECT DISTINCT distrito FROM empleados WHERE distrito IS NOT NULL AND distrito <> '' ORDER BY distrito")]
+    # Para el selector del subtítulo: moverse entre sorteos desde el propio mural
     sorteos = query('SELECT id, nombre FROM sorteos ORDER BY created_at DESC')
-    return render_template('sorteos/mural.html', sorteo=sorteo, sorteos=sorteos)
+    return render_template('sorteos/mural.html', sorteo=sorteo, sorteos=sorteos, distritos=distritos,
+                           distrito=distrito if distrito in distritos else '')
 
 
 @sorteos_bp.route('/api/ganadores')
 def api_ganadores():
     """Ganadores ya revelados en la ruleta, en el orden en que aparecieron."""
     sorteo_id = request.args.get('sorteo', type=int)
+    distrito = request.args.get('distrito', '').strip()
     condiciones = ['(g.revelado_at IS NOT NULL OR g.fecha < NOW() - INTERVAL %s MINUTE)']
     params = [MINUTOS_REVELADO_AUTOMATICO]
     if sorteo_id:
         condiciones.append('g.sorteo_id = %s')
         params.append(sorteo_id)
+    if distrito:
+        condiciones.append('e.distrito = %s')
+        params.append(distrito)
     lista = query(
         f'''SELECT g.id, g.nombre_empleado AS nombre, g.posicion, s.nombre AS sorteo
             FROM ganadores g JOIN sorteos s ON s.id = g.sorteo_id
+            LEFT JOIN empleados e ON e.id = g.empleado_id
             WHERE {' AND '.join(condiciones)}
             ORDER BY COALESCE(g.revelado_at, g.fecha), g.sorteo_id, g.posicion''', params)
     response = jsonify({'ganadores': lista, 'total': len(lista)})
