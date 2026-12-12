@@ -493,7 +493,7 @@ def api_ganadores():
         condiciones.append('e.distrito = %s')
         params.append(distrito)
     lista = query(
-        f'''SELECT g.id, g.nombre_empleado AS nombre, g.posicion, s.nombre AS sorteo
+        f'''SELECT g.id, g.cue, g.nombre_empleado AS nombre, g.posicion, s.nombre AS sorteo
             FROM ganadores g JOIN sorteos s ON s.id = g.sorteo_id
             LEFT JOIN empleados e ON e.id = g.empleado_id
             WHERE {' AND '.join(condiciones)}

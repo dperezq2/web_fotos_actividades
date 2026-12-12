@@ -260,6 +260,7 @@
             color: var(--gold);
             font-variant-numeric: tabular-nums;
         }
+        #mural li .cue, .ultimo__nombre .cue { font-weight: 500; opacity: .75; font-variant-numeric: tabular-nums; }
         #mural li.is-new { animation: destello 4s ease-out; }
         @keyframes destello {
             0%, 20% { background: rgba(245, 197, 24, .85); color: #0b1a04; }
@@ -361,7 +362,7 @@
                 <button type="button" class="buscador__btn" id="buscarBtn" aria-label="Buscar ganador" aria-expanded="false" aria-controls="buscarInput">
                     <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
                 </button>
-                <input type="search" id="buscarInput" placeholder="Buscar ganador…" aria-label="Buscar ganador" autocomplete="off" tabindex="-1">
+                <input type="search" id="buscarInput" placeholder="Buscar nombre o CUE…" aria-label="Buscar ganador por nombre o CUE" autocomplete="off" tabindex="-1">
                 <button type="button" class="buscador__cerrar" id="buscarCerrar" aria-label="Cerrar búsqueda">
                     <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                 </button>
@@ -556,11 +557,24 @@
             history.replaceState(null, '', datos.baseUrl + qs);   // Al recargar se conserva
         }
 
+        // "24702 - Nombre Apellido", con el CUE un poco más tenue
+        function conCue(g) {
+            const frag = document.createDocumentFragment();
+            if (g.cue) {
+                const cue = document.createElement('span');
+                cue.className = 'cue';
+                cue.textContent = `${g.cue} - `;
+                frag.append(cue);
+            }
+            frag.append(g.nombre);
+            return frag;
+        }
+
         // Muestra en grande al ganador más reciente; si acaba de salir, lo destaca unos segundos
         function mostrarUltimo(ganador, esNuevo) {
             ultimo.hidden = !ganador;
             if (!ganador) return;
-            ultimoNombre.textContent = ganador.nombre;
+            ultimoNombre.replaceChildren(conCue(ganador));
             ultimoLabel.textContent = esNuevo ? '¡Nuevo ganador!' : 'Último ganador';
             ultimo.classList.remove('is-new');
             if (esNuevo) {
@@ -672,11 +686,11 @@
                 data.ganadores.forEach((g, i) => {
                     const li = document.createElement('li');
                     if (conocidos !== null && !previos.has(g.id)) li.className = 'is-new';
-                    li.dataset.nombre = normalizar(g.nombre);
+                    li.dataset.nombre = normalizar(`${g.cue || ''} ${g.nombre}`);   // Se busca por CUE o por nombre
                     const num = document.createElement('b');
                     num.textContent = i + 1;
                     const nombre = document.createElement('span');
-                    nombre.textContent = g.nombre;
+                    nombre.append(conCue(g));
                     li.append(num, nombre);
                     mural.appendChild(li);
                 });

@@ -15,7 +15,7 @@ from db import execute, query, registrar_bitacora
 
 auth_bp = Blueprint('auth', __name__)
 
-# El mural (y su API) es solo lectura para proyectar: nombres de ganadores, sin CUE ni datos personales
+# El mural (y su API) es solo lectura para proyectar: CUE y nombre de los ganadores, sin otros datos personales
 PUBLIC_ENDPOINTS = {'static', 'auth.login', 'sorteos.mural', 'sorteos.api_ganadores'}
 PUBLIC_BLUEPRINTS = {'fotos'}
 ROLES = ('SUPERADMIN', 'USUARIO')
